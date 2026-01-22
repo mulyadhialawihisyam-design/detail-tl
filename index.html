@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Detail TL Training</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+:root{
+  --primary:#2563eb;
+  --primary-dark:#1e40af;
+  --bg:#f4f7fb;
+  --card:#ffffff;
+  --text:#1f2937;
+  --muted:#6b7280;
+  --border:#e5e7eb;
+}
+
+*{
+  box-sizing:border-box;
+}
+
+body{
+  margin:0;
+  font-family:Inter, Arial, sans-serif;
+  background:var(--bg);
+  color:var(--text);
+}
+
+/* HEADER */
+.header{
+  background:linear-gradient(135deg,var(--primary),var(--primary-dark));
+  padding:20px;
+  color:#fff;
+  box-shadow:0 6px 18px rgba(0,0,0,.2);
+}
+
+.header h1{
+  margin:0;
+  font-size:20px;
+}
+
+.header span{
+  font-size:13px;
+  opacity:.85;
+}
+
+/* CONTENT */
+.container{
+  max-width:1200px;
+  margin:20px auto;
+  padding:0 16px;
+}
+
+/* SUMMARY CARD */
+.summary{
+  background:var(--card);
+  border-radius:14px;
+  padding:16px 20px;
+  box-shadow:0 10px 30px rgba(0,0,0,.08);
+  margin-bottom:20px;
+}
+
+.summary h2{
+  margin:0 0 6px;
+  font-size:18px;
+}
+
+.summary p{
+  margin:0;
+  font-size:13px;
+  color:var(--muted);
+}
+
+/* TABLE CARD */
+.table-card{
+  background:var(--card);
+  border-radius:16px;
+  overflow:hidden;
+  box-shadow:0 12px 32px rgba(0,0,0,.1);
+}
+
+/* TABLE */
+table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:13px;
+}
+
+thead{
+  background:#eef2ff;
+}
+
+th,td{
+  padding:10px 12px;
+  border-bottom:1px solid var(--border);
+  text-align:center;
+  white-space:nowrap;
+}
+
+th{
+  font-weight:600;
+  color:#1e3a8a;
+}
+
+td:first-child,
+td:nth-child(2){
+  text-align:left;
+}
+
+tbody tr:hover{
+  background:#f8faff;
+}
+
+.total{
+  font-weight:700;
+  color:#111827;
+}
+
+/* STATUS */
+.loading,
+.error{
+  padding:40px;
+  text-align:center;
+  font-size:14px;
+}
+
+.error{
+  color:#b91c1c;
+  background:#fee2e2;
+  border-radius:12px;
+}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  table{
+    font-size:12px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+  <h1 id="title">Detail TL Training</h1>
+  <span>Monitoring Complain Bulanan</span>
+</div>
+
+<div class="container">
+
+  <div class="summary">
+    <h2 id="tlName">-</h2>
+    <p>Data real-time dari Google Sheets</p>
+  </div>
+
+  <div class="table-card" id="content">
+    <div class="loading">Memuat data...</div>
+  </div>
+
+</div>
+
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbzQlwJkXZ9gJYCgv9T5PM0hdilHqXmpcbbQvhYNLXijBznFu2PVHZWTJLkHOjC054Ab/exec";
+
+// Ambil parameter TL dari URL
+const params = new URLSearchParams(window.location.search);
+const tl = params.get("tl");
+
+const title = document.getElementById("title");
+const tlName = document.getElementById("tlName");
+const content = document.getElementById("content");
+
+if(!tl){
+  content.innerHTML = "<div class='error'>TL Training tidak ditemukan</div>";
+  throw new Error("TL kosong");
+}
+
+title.textContent = "Detail TL Training";
+tlName.textContent = decodeURIComponent(tl);
+
+// Fetch data
+fetch(API_URL)
+.then(res => res.json())
+.then(json => {
+  if(!json.data || !Array.isArray(json.data)){
+    throw new Error("Format JSON tidak valid");
+  }
+
+  const filtered = json.data.filter(r => r["TL Training"] === decodeURIComponent(tl));
+
+  if(filtered.length === 0){
+    content.innerHTML = "<div class='error'>Data TL ini tidak ditemukan</div>";
+    return;
+  }
+
+  renderTable(filtered);
+})
+.catch(err => {
+  content.innerHTML = `<div class='error'>${err.message}</div>`;
+});
+
+// Render tabel
+function renderTable(data){
+  let html = `
+  <table>
+    <thead>
+      <tr>
+        <th>Nama</th>
+        <th>TL Training</th>
+        <th>Rusak / Pecah / Cacat</th>
+        <th>Kurang Sparepart</th>
+        <th>Lebih Kirim</th>
+        <th>Barang Kurang</th>
+        <th>Salah Kirim</th>
+        <th>Barang Hilang</th>
+        <th>Total</th>
+      </tr>
+    </thead>
+    <tbody>
+  `;
+
+  data.forEach(r => {
+    html += `
+      <tr>
+        <td>${r["Nama"]}</td>
+        <td>${r["TL Training"]}</td>
+        <td>${r["Rusak/Pecah/Cacat"]}</td>
+        <td>${r["Kurang Sparepart"]}</td>
+        <td>${r["Lebih Kirim"]}</td>
+        <td>${r["Barang Kurang"]}</td>
+        <td>${r["Salah Kirim"]}</td>
+        <td>${r["Barang Hilang"]}</td>
+        <td class="total">${r["Total"]}</td>
+      </tr>
+    `;
+  });
+
+  html += `
+    </tbody>
+  </table>
+  `;
+
+  content.innerHTML = html;
+}
+</script>
+
+</body>
+</html>
